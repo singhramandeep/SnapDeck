@@ -5,6 +5,7 @@
 ;
 ;   Ctrl+Alt+S   start session
 ;   Ctrl+Alt+N   show/focus the notes panel; notes go to the latest screenshot's speaker notes
+;   Ctrl+Alt+Backspace   undo: send the latest screenshot to the Recycle Bin
 ;   Ctrl+Alt+E   stop -> finish dialog (name, formats, optional Outlook email)
 ;   Ctrl+Alt+P / W / Z   same dialog with PowerPoint / Word / ZIP pre-ticked
 ;
@@ -26,7 +27,8 @@ DEFAULTS := Map(
     "Captions",        "1",         ; 1 = time + app caption on each slide/page
     "ShowBadge",       "1",         ; 1 = on-screen REC badge while recording
     "NotesPanel",      "1",         ; 1 = open the notes panel when recording starts
-    "NotesOnSlide",    "1"          ; 1 = show notes as a heading on the slide (0 = speaker notes only)
+    "NotesOnSlide",    "1",         ; 1 = show notes as a heading on the slide (0 = speaker notes only)
+    "OpenFolderOnStart", "1"        ; 1 = open the session folder in Explorer when recording starts
 )
 for k, v in DEFAULTS
     if IniRead(INI, "Settings", k, "<none>") = "<none>"
@@ -38,6 +40,7 @@ POLL_MS := 700
 
 global session := "", items := [], seen := Map(), startStamp := "", titleNote := ""
 global badge := 0, badgeText := 0, stopGui := 0
+global shotNo := 0
 global notesGui := 0, notesEdit := 0, notesLabel := 0, notesSkip := 0, skipNotes := false
 
 if !DirExist(Setting("ShareXFolder")) {
@@ -50,6 +53,7 @@ DirCreate Setting("OutputFolder")
 L_START := "Start session`tCtrl+Alt+S"
 L_STOP  := "Stop && finish…`tCtrl+Alt+E"
 L_NOTE  := "Show notes panel`tCtrl+Alt+N"
+L_UNDO  := "Undo last screenshot`tCtrl+Alt+Backspace"
 settingsMenu := Menu()
 settingsMenu.Add("Auto-stop time…", (*) => AskAutoStop())
 settingsMenu.Add("Choose PowerPoint template…", (*) => ChooseTemplate())
@@ -60,6 +64,7 @@ tray.Delete()
 tray.Add(L_START, (*) => StartSession())
 tray.Add(L_STOP, (*) => StopDialog())
 tray.Add(L_NOTE, (*) => AddNote())
+tray.Add(L_UNDO, (*) => UndoLast())
 tray.Add()
 tray.Add("Open output folder", (*) => Run(Setting("OutputFolder")))
 tray.Add("Settings", settingsMenu)
@@ -74,9 +79,29 @@ TrayTip "Ctrl+Alt+S start · Ctrl+Alt+E stop", "SnapDeck ready"
 ^!w::StopDialog("docx")
 ^!z::StopDialog("zip")
 ^!n::AddNote()
+^!BackSpace::UndoLast()
+
+; Sends the most recent screenshot (and its note) to the Recycle Bin
+UndoLast() {
+    if !session {
+        TrayTip "Start a session first (Ctrl+Alt+S).", "Not recording"
+        return
+    }
+    Poll()
+    if !items.Length {
+        TrayTip "No screenshots in this session yet.", "Nothing to undo"
+        return
+    }
+    it := items.Pop()
+    try FileRecycle it.path
+    if notesEdit                         ; unsaved text was about the removed screenshot
+        notesEdit.Value := ""
+    UpdateNotesLabel()
+    TrayTip it.file " moved to the Recycle Bin (" items.Length " left)", "Screenshot removed"
+}
 
 SetIdleTray() {
-    A_TrayMenu.Enable(L_START), A_TrayMenu.Disable(L_STOP), A_TrayMenu.Disable(L_NOTE)
+    A_TrayMenu.Enable(L_START), A_TrayMenu.Disable(L_STOP), A_TrayMenu.Disable(L_NOTE), A_TrayMenu.Disable(L_UNDO)
     A_TrayMenu.Default := L_START
     TraySetIcon "shell32.dll", 304
     A_IconTip := "SnapDeck: idle"
@@ -93,11 +118,15 @@ StartSession() {
     session := Setting("OutputFolder") "\Session_" FormatTime(startStamp, "yyyy-MM-dd_HH-mm-ss")
     DirCreate session
     items := [], seen := Map(), titleNote := ""
+    global shotNo := 0
+    ; open the folder so accidental screenshots can be deleted; deleted files are left out of the outputs
+    if Setting("OpenFolderOnStart") = "1"
+        Run session
     global skipNotes := false
     Loop Files Setting("ShareXFolder") "\*.*", "FR"      ; ignore screenshots that already exist
         seen[A_LoopFileFullPath] := true
     SetTimer Tick, POLL_MS
-    A_TrayMenu.Disable(L_START), A_TrayMenu.Enable(L_STOP), A_TrayMenu.Enable(L_NOTE)
+    A_TrayMenu.Disable(L_START), A_TrayMenu.Enable(L_STOP), A_TrayMenu.Enable(L_NOTE), A_TrayMenu.Enable(L_UNDO)
     A_TrayMenu.Default := L_STOP
     TraySetIcon "shell32.dll", 44
     if Setting("ShowBadge") = "1"
@@ -128,9 +157,18 @@ Tick() {
 Duration(s) => Format("{:02}:{:02}:{:02}", s // 3600, Mod(s, 3600) // 60, Mod(s, 60))
 
 Poll() {
-    global items, seen
+    global items, seen, shotNo
     if !session
         return
+    ; drop screenshots the user deleted from the session folder (their notes go with them)
+    removed := 0, i := items.Length
+    while i >= 1 {
+        if !FileExist(items[i].path)
+            items.RemoveAt(i), removed++
+        i--
+    }
+    if removed
+        UpdateNotesLabel()
     Loop Files Setting("ShareXFolder") "\*.*", "FR" {
         p := A_LoopFileFullPath
         if seen.Has(p) || !InStr("," IMG_EXT ",", "," StrLower(A_LoopFileExt) ",")
@@ -138,7 +176,7 @@ Poll() {
         if !IsFileReady(p)          ; ShareX still writing; retry next tick
             continue
         seen[p] := true
-        fname := Format("{:03}_", items.Length + 1) A_LoopFileName
+        fname := Format("{:03}_", ++shotNo) A_LoopFileName
         it := {path: session "\" fname, file: fname, time: FormatTime(A_LoopFileTimeModified, "HH:mm"),
                app: AppFromName(A_LoopFileName), note: ""}
         try {
@@ -320,13 +358,32 @@ StopDialog(preset := "pptx") {
         return
     }
     Poll()
+    FlushNote()                          ; so the review list shows the latest note too
+    rows := items.Clone()
     g := Gui("+AlwaysOnTop", "Finish screenshot session")
     g.SetFont("s10", "Segoe UI")
     g.Add("Text", , items.Length " screenshots since " FormatTime(startStamp, "HH:mm")
         " (" Duration(DateDiff(A_Now, startStamp, "Seconds")) ")")
     g.Add("Text", "y+12", "Meeting name (used for the title slide and file names):")
-    nameE := g.Add("Edit", "w380")
-    g.Add("Text", "y+12", "Create:")
+    nameE := g.Add("Edit", "w420")
+
+    ; review: untick screenshots to leave out (they go to the Recycle Bin)
+    g.Add("Text", "xm y+14", "Review – untick any screenshot to leave it out (moved to the Recycle Bin):")
+    lv := g.Add("ListView", "xm w420 r10 Checked -Multi NoSortHdr", ["#", "Time", "App", "Note"])
+    for i, it in rows
+        lv.Add("Check", i, it.time, it.app, StrReplace(it.note, "`n", " / "))
+    lv.ModifyCol(1, 34), lv.ModifyCol(2, 52), lv.ModifyCol(3, 90), lv.ModifyCol(4, 240)
+    preview := g.Add("Picture", "x+12 yp w360 h203 Border")
+    hint := g.Add("Text", "xp y+4 w360 c808080", "Click a row to preview · double-click to open")
+    lv.OnEvent("ItemSelect", ShowPreview)
+    lv.OnEvent("DoubleClick", (ctl, r) => r ? Run('"' rows[r].path '"') : 0)
+    if rows.Length {
+        lv.Modify(1, "Select Focus")
+        ShowPreview(lv, 1, true)
+    }
+
+    lv.GetPos(, &ly, , &lh), hint.GetPos(, &hy, , &hh)
+    g.Add("Text", "xm y" (Max(ly + lh, hy + hh) + 14), "Create:")
     fmts := ["pptx", "pdf", "docx", "zip"], labels := ["PowerPoint", "PDF", "Word", "ZIP"]
     cbs := Map()
     for i, f in fmts
@@ -349,9 +406,28 @@ StopDialog(preset := "pptx") {
             MsgBox "Tick at least one format.", "Finish", "Owner" g.Hwnd
             return
         }
+        keep := Map(), r := 0
+        while r := lv.GetNext(r, "Checked")
+            keep[r] := true
+        if rows.Length && !keep.Count {
+            MsgBox "All screenshots are unticked – tick at least one.", "Finish", "Owner" g.Hwnd
+            return
+        }
+        for i, it in rows
+            if !keep.Has(i)
+                try FileRecycle it.path      ; Poll() in Finish drops it from the outputs
         name := nameE.Value, email := emailCb.Value
         Close()
         Finish(name, chosen, email)
+    }
+    ShowPreview(ctl, r, selected) {
+        if selected && r && FileExist(rows[r].path) {
+            k := A_ScreenDPI / 96            ; picture sizes are in real pixels
+            preview.Value := "*w" Round(360 * k) " *h-1 " rows[r].path
+            preview.GetPos(, , &pw, &ph)
+            if ph > 203                      ; tall screenshot: fit by height instead
+                preview.Value := "*w-1 *h" Round(203 * k) " " rows[r].path
+        }
     }
     Close(*) {
         global stopGui

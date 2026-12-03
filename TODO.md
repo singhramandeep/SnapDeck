@@ -26,9 +26,10 @@
 - [ ] Handle multi-monitor badge/panel placement on the monitor with the active window
 
 ## Features (backlog)
-- [ ] Undo last screenshot (Ctrl+Alt+Backspace)
+- [x] Undo last screenshot (Ctrl+Alt+Backspace)
 - [ ] Rebuild outputs from an existing session folder (tray: "Rebuild session…")
-- [ ] Reorder / delete screenshots in the finish dialog before building
+- [x] Review screenshots in the finish dialog and leave some out (with preview)
+- [ ] Reorder screenshots in the finish dialog
 - [ ] Settings window instead of editing the .ini
 - [ ] Configurable hotkeys in settings
 - [ ] Work with other capture tools (Snipping Tool, Greenshot) – just a watched folder

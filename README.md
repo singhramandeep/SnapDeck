@@ -14,7 +14,7 @@ Built with [AutoHotkey v2](https://www.autohotkey.com). Windows only.
 
 | While recording | When you finish |
 |---|---|
-| **REC badge** (bottom-right, kept out of captures)<br><img src="docs/rec-badge.png" alt="REC badge showing start time, elapsed time and screenshot count" width="340"><br><br>**Live notes panel**<br><img src="docs/notes-panel.png" alt="Meeting notes panel with OK, Cancel and Skip notes this session" width="400"> | **Finish dialog**: name the meeting, pick formats, optionally draft an email<br><img src="docs/finish-dialog.png" alt="Finish dialog with meeting name, PowerPoint, PDF, Word, ZIP and Outlook options" width="420"> |
+| **REC badge** (bottom-right, kept out of captures)<br><img src="docs/rec-badge.png" alt="REC badge showing start time, elapsed time and screenshot count" width="340"><br><br>**Live notes panel**<br><img src="docs/notes-panel.png" alt="Meeting notes panel with OK, Cancel and Skip notes this session" width="400"> | **Finish dialog**: name the meeting, review screenshots with a preview, pick formats, optionally draft an email<br><img src="docs/finish-dialog.png" alt="Finish dialog with meeting name, PowerPoint, PDF, Word, ZIP and Outlook options" width="420"> |
 
 <details>
 <summary>Individual slides</summary>
@@ -35,6 +35,7 @@ Built with [AutoHotkey v2](https://www.autohotkey.com). Windows only.
 - **Auto-stop** after a configurable number of minutes (default 60).
 - **Optional Outlook draft** with the files attached. It is never sent automatically.
 - **Captions** on each slide show the time and source app, e.g. `15:58 · msedge (2/5)`.
+- **Easy to remove mistakes.** The session folder opens in Explorer when you start, so you can delete accidental screenshots there. **Ctrl+Alt+Backspace** undoes the last screenshot, and the finish dialog lets you review every screenshot with a preview and untick any you don't want. Removed screenshots go to the Recycle Bin.
 
 ## Requirements
 
@@ -64,7 +65,8 @@ ZIP output and `Notes.txt` work without Office.
 | ShareX hotkeys | Take screenshots as usual |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> | Show or focus the notes panel |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (in the panel) | Save the note to the current slide |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> | Stop: opens the finish dialog (name, formats, email) |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Backspace</kbd> | Undo: send the latest screenshot to the Recycle Bin |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> | Stop: opens the finish dialog (name, review, formats, email) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> / <kbd>W</kbd> / <kbd>Z</kbd> | Finish dialog with PowerPoint / Word / ZIP pre-ticked |
 
 The same actions are in the tray icon's menu.
@@ -74,6 +76,12 @@ The same actions are in the tray icon's menu.
 - Text typed **before the first screenshot** goes on the title slide.
 - After that, text belongs to the **most recent screenshot**. It is saved when you click **OK**, press **Ctrl+Enter**, or take the next screenshot.
 - **Cancel** discards the text. **Skip notes this session** hides the panel; **Ctrl+Alt+N** brings it back.
+
+### Removing screenshots
+
+- **Undo**: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Backspace</kbd> sends the latest screenshot (and its note) to the Recycle Bin.
+- **Explorer**: the session folder opens when recording starts. Delete any screenshot there and it's left out of everything.
+- **Review**: the finish dialog lists every screenshot with its time, app and note. Click a row to preview it, double-click to open it, and untick any to leave out.
 
 ### Output
 
@@ -107,6 +115,7 @@ Edit `SnapDeck.ini` (tray → **Settings → Edit settings file**), or use the t
 | `ShowBadge` | `1` | On-screen REC badge |
 | `NotesPanel` | `1` | Open the notes panel when a session starts |
 | `NotesOnSlide` | `1` | Show notes as the slide heading (`0` = speaker notes only) |
+| `OpenFolderOnStart` | `1` | Open the session folder in Explorer when recording starts |
 
 To change the hotkeys, edit the `^!s`, `^!e`, … lines near the top of the script (`^` = Ctrl, `!` = Alt, `+` = Shift).
 
