@@ -30,6 +30,9 @@
 - [x] Undo last screenshot (Ctrl+Alt+Backspace)
 - [ ] Rebuild outputs from an existing session folder (tray: "Rebuild session…")
 - [x] Review screenshots in the finish dialog and leave some out (with preview)
+- [x] Edit notes in the finish dialog
+- [x] Finish / Cancel buttons on the REC badge
+- [ ] Edit the title-slide note in the finish dialog
 - [ ] Reorder screenshots in the finish dialog
 - [ ] Settings window instead of editing the .ini
 - [ ] Configurable hotkeys in settings
@@ -40,6 +43,6 @@
 - [ ] Stop automatically when Teams/Zoom meeting window closes
 
 ## Release
-- [ ] Tag v1.0.0 with a release zip (script + example ini + README)
+- [x] Tag v1.0.0 with a release zip (script + example ini + README)
 - [ ] Optional: compiled `.exe` via Ahk2Exe so users don't need AutoHotkey installed
-- [ ] Add repo topics: autohotkey, sharex, screenshots, powerpoint, productivity, windows
+- [x] Add repo topics: autohotkey, sharex, screenshots, powerpoint, productivity, windows

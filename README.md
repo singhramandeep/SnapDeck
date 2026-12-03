@@ -14,7 +14,7 @@ Built with [AutoHotkey v2](https://www.autohotkey.com). Windows only.
 
 | While recording | When you finish |
 |---|---|
-| **REC badge** (bottom-right, kept out of captures)<br><img src="docs/rec-badge.png" alt="REC badge showing start time, elapsed time and screenshot count" width="340"><br><br>**Live notes panel**<br><img src="docs/notes-panel.png" alt="Meeting notes panel with OK, Cancel and Skip notes this session" width="400"> | **Finish dialog**: name the meeting, review screenshots with a preview, pick formats, optionally draft an email<br><img src="docs/finish-dialog.png" alt="Finish dialog with meeting name, PowerPoint, PDF, Word, ZIP and Outlook options" width="420"> |
+| **REC badge** with Finish and Cancel buttons (bottom-right, kept out of captures)<br><img src="docs/rec-badge.png" alt="REC badge showing start time, elapsed time and screenshot count" width="340"><br><br>**Live notes panel**<br><img src="docs/notes-panel.png" alt="Meeting notes panel with OK, Cancel and Skip notes this session" width="400"> | **Finish dialog**: name the meeting, review screenshots with a preview, edit notes, pick formats, optionally draft an email<br><img src="docs/finish-dialog.png" alt="Finish dialog with meeting name, PowerPoint, PDF, Word, ZIP and Outlook options" width="420"> |
 
 <details>
 <summary>Individual slides</summary>
@@ -31,11 +31,11 @@ Built with [AutoHotkey v2](https://www.autohotkey.com). Windows only.
 - **Live notes panel.** Type while you capture. Notes are attached to the screenshot they follow and appear as the slide heading. They also go into the speaker notes, Word and `Notes.txt`.
 - **Several outputs:** PowerPoint, PDF, Word and ZIP, alone or in any combination.
 - **Uses your template.** Point it at a `.potx` or `.pptx` and it uses that template's title, blank and closing layouts, plus its logo in the footer.
-- **On-screen REC badge** shows the start time, elapsed time and number of screenshots. The badge and notes panel are kept out of your screenshots.
+- **On-screen REC badge** shows the start time, elapsed time and number of screenshots, with **Finish** and **Cancel** buttons. The badge and notes panel are kept out of your screenshots.
 - **Auto-stop** after a configurable number of minutes (default 60).
 - **Optional Outlook draft** with the files attached. It is never sent automatically.
 - **Captions** on each slide show the time and source app, e.g. `15:58 · msedge (2/5)`.
-- **Easy to remove mistakes.** The session folder opens in Explorer when you start, so you can delete accidental screenshots there. **Ctrl+Alt+Backspace** undoes the last screenshot, and the finish dialog lets you review every screenshot with a preview and untick any you don't want. Removed screenshots go to the Recycle Bin.
+- **Easy to remove mistakes.** The session folder opens in Explorer when you start, so you can delete accidental screenshots there. **Ctrl+Alt+Backspace** undoes the last screenshot, and the finish dialog lets you review every screenshot with a preview, edit its note, and untick any you don't want. Removed screenshots go to the Recycle Bin.
 
 ## Requirements
 
@@ -70,7 +70,7 @@ ZIP output and `Notes.txt` work without Office.
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> | Stop: opens the finish dialog (name, review, formats, email) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> / <kbd>W</kbd> / <kbd>Z</kbd> | Finish dialog with PowerPoint / Word / ZIP pre-ticked |
 
-The same actions are in the tray icon's menu.
+The same actions are in the tray icon's menu. **Finish** and **Cancel** are also buttons on the REC badge.
 
 ### Notes panel
 
@@ -82,11 +82,11 @@ The same actions are in the tray icon's menu.
 
 - **Undo**: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Backspace</kbd> sends the latest screenshot (and its note) to the Recycle Bin.
 - **Explorer**: the session folder opens when recording starts. Delete any screenshot there and it's left out of everything.
-- **Review**: the finish dialog lists every screenshot with its time, app and note. Click a row to preview it, double-click to open it, and untick any to leave out.
+- **Review**: the finish dialog lists every screenshot with its time, app and note. Click a row to preview it and edit its note in the box below the preview, double-click to open it, and untick any to leave out.
 
 ### Cancelling a session
 
-<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd>, the tray menu, or **Cancel session…** in the finish dialog stops recording without building anything. You choose to:
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd>, **Cancel** on the REC badge, the tray menu, or **Cancel session…** in the finish dialog stops recording without building anything. You choose to:
 
 - **keep the screenshots** in the session folder (notes go to `Notes.txt`), or
 - **move them to the Recycle Bin**, or

@@ -394,11 +394,15 @@ HideNotesPanel() {
 ; ---------------- badge ----------------
 ShowBadge() {
     global badge, badgeText
-    badge := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20")   ; click-through
+    badge := Gui("+AlwaysOnTop -Caption +ToolWindow")
     badge.BackColor := "B00020"
     badge.MarginX := 10, badge.MarginY := 5
     badge.SetFont("s9 cWhite bold", "Segoe UI")
-    badgeText := badge.Add("Text", "w280", "● REC")
+    badgeText := badge.Add("Text", "w280 y+4", "● REC")
+    ; quick actions without remembering the hotkeys
+    badge.SetFont("s9 norm c000000", "Segoe UI")
+    badge.Add("Button", "x+8 ym w62 h24", "Finish").OnEvent("Click", (*) => StopDialog())
+    badge.Add("Button", "x+4 ym w62 h24", "Cancel").OnEvent("Click", (*) => CancelSession())
     PlaceBottomRight(badge, 12)
     WinSetTransparent 220, badge
     ; keep the badge out of screenshots (Windows 10 2004+)
@@ -444,21 +448,27 @@ StopDialog(preset := "pptx") {
 
     ; review: untick screenshots to leave out (they go to the Recycle Bin)
     g.Add("Text", "xm y+14", "Review – untick any screenshot to leave it out (moved to the Recycle Bin):")
-    lv := g.Add("ListView", "xm w420 r10 Checked -Multi NoSortHdr", ["#", "Time", "App", "Note"])
+    lv := g.Add("ListView", "xm w420 r14 Checked -Multi NoSortHdr", ["#", "Time", "App", "Note"])
     for i, it in rows
         lv.Add("Check", i, it.time, it.app, StrReplace(it.note, "`n", " / "))
     lv.ModifyCol(1, 34), lv.ModifyCol(2, 52), lv.ModifyCol(3, 90), lv.ModifyCol(4, 240)
     preview := g.Add("Picture", "x+12 yp w360 h203 Border")
     hint := g.Add("Text", "xp y+4 w360 c808080", "Click a row to preview · double-click to open")
+    ; editable note for the selected screenshot (becomes the slide heading)
+    noteLbl := g.Add("Text", "xp y+10 w360", "Note for the selected screenshot:")
+    noteE := g.Add("Edit", "xp y+4 w360 r3 WantReturn")
+    curRow := 0
+    noteE.OnEvent("Change", NoteChanged)
     lv.OnEvent("ItemSelect", ShowPreview)
     lv.OnEvent("DoubleClick", (ctl, r) => r ? Run('"' rows[r].path '"') : 0)
     if rows.Length {
         lv.Modify(1, "Select Focus")
         ShowPreview(lv, 1, true)
-    }
+    } else
+        noteE.Enabled := false
 
-    lv.GetPos(, &ly, , &lh), hint.GetPos(, &hy, , &hh)
-    g.Add("Text", "xm y" (Max(ly + lh, hy + hh) + 14), "Create:")
+    lv.GetPos(, &ly, , &lh), noteE.GetPos(, &ny, , &nh)
+    g.Add("Text", "xm y" (Max(ly + lh, ny + nh) + 14), "Create:")
     fmts := ["pptx", "pdf", "docx", "zip"], labels := ["PowerPoint", "PDF", "Word", "ZIP"]
     cbs := Map()
     for i, f in fmts
@@ -496,7 +506,18 @@ StopDialog(preset := "pptx") {
         Close()
         Finish(name, chosen, email)
     }
+    NoteChanged(*) {
+        if !curRow
+            return
+        rows[curRow].note := Trim(StrReplace(noteE.Value, "`r`n", "`n"), " `t`n")
+        lv.Modify(curRow, "Col4", StrReplace(rows[curRow].note, "`n", " / "))
+    }
     ShowPreview(ctl, r, selected) {
+        if selected && r {
+            curRow := r
+            noteLbl.Value := "Note for screenshot " r " (slide " r + 1 "):"
+            noteE.Value := StrReplace(rows[r].note, "`n", "`r`n")
+        }
         if selected && r && FileExist(rows[r].path) {
             k := A_ScreenDPI / 96            ; picture sizes are in real pixels
             preview.Value := "*w" Round(360 * k) " *h-1 " rows[r].path
@@ -760,7 +781,7 @@ BuildDocx(folder, base, imgs, title, started, tnote) {
     word := ComObject("Word.Application")
     try {
         doc := word.Documents.Add()
-        doc.Content.Delete()                                  ; start empty even if Normal.dotm has content
+        doc.Content.Delete()                                  ; clear any sample text from the Normal template
         ps := doc.PageSetup
         usableW := ps.PageWidth - ps.LeftMargin - ps.RightMargin
         AddPara(doc, title, 24, true)
