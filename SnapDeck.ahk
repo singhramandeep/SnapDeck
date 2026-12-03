@@ -6,6 +6,7 @@
 ;   Ctrl+Alt+S   start session
 ;   Ctrl+Alt+N   show/focus the notes panel; notes go to the latest screenshot's speaker notes
 ;   Ctrl+Alt+Backspace   undo: send the latest screenshot to the Recycle Bin
+;   Ctrl+Alt+X   cancel the session without creating any files (keep or delete the screenshots)
 ;   Ctrl+Alt+E   stop -> finish dialog (name, formats, optional Outlook email)
 ;   Ctrl+Alt+P / W / Z   same dialog with PowerPoint / Word / ZIP pre-ticked
 ;
@@ -40,7 +41,7 @@ POLL_MS := 700
 
 global session := "", items := [], seen := Map(), startStamp := "", titleNote := ""
 global badge := 0, badgeText := 0, stopGui := 0
-global shotNo := 0
+global shotNo := 0, cancelGui := 0
 global notesGui := 0, notesEdit := 0, notesLabel := 0, notesSkip := 0, skipNotes := false
 
 if !DirExist(Setting("ShareXFolder")) {
@@ -54,6 +55,7 @@ L_START := "Start session`tCtrl+Alt+S"
 L_STOP  := "Stop && finish…`tCtrl+Alt+E"
 L_NOTE  := "Show notes panel`tCtrl+Alt+N"
 L_UNDO  := "Undo last screenshot`tCtrl+Alt+Backspace"
+L_CANCEL := "Cancel session…`tCtrl+Alt+X"
 settingsMenu := Menu()
 settingsMenu.Add("Auto-stop time…", (*) => AskAutoStop())
 settingsMenu.Add("Choose PowerPoint template…", (*) => ChooseTemplate())
@@ -65,6 +67,7 @@ tray.Add(L_START, (*) => StartSession())
 tray.Add(L_STOP, (*) => StopDialog())
 tray.Add(L_NOTE, (*) => AddNote())
 tray.Add(L_UNDO, (*) => UndoLast())
+tray.Add(L_CANCEL, (*) => CancelSession())
 tray.Add()
 tray.Add("Open output folder", (*) => Run(Setting("OutputFolder")))
 tray.Add("Settings", settingsMenu)
@@ -80,6 +83,78 @@ TrayTip "Ctrl+Alt+S start · Ctrl+Alt+E stop", "SnapDeck ready"
 ^!z::StopDialog("zip")
 ^!n::AddNote()
 ^!BackSpace::UndoLast()
+^!x::CancelSession()
+
+; Stops recording without building anything. Asks whether to keep the screenshots
+; (left in the session folder, notes in Notes.txt) or send the folder to the Recycle Bin.
+CancelSession() {
+    global cancelGui
+    if !session {
+        TrayTip "No session is running.", "Nothing to cancel"
+        return
+    }
+    if cancelGui {
+        cancelGui.Show()
+        return
+    }
+    Poll()
+    FlushNote()
+    g := Gui("+AlwaysOnTop -MinimizeBox", "Cancel screenshot session")
+    g.SetFont("s10", "Segoe UI")
+    g.Add("Text", "w380", "Stop recording without creating any PowerPoint, PDF, Word or ZIP?`n`n"
+        items.Length " screenshot" (items.Length = 1 ? "" : "s") " taken since " FormatTime(startStamp, "HH:mm") ".")
+    g.Add("Button", "xm y+16 w380", "Stop and keep the screenshots in the session folder").OnEvent("Click", (*) => Done(false))
+    g.Add("Button", "xm w380", "Stop and move the screenshots to the Recycle Bin").OnEvent("Click", (*) => Done(true))
+    g.Add("Button", "xm w380 Default", "Keep recording").OnEvent("Click", Close)
+    g.OnEvent("Close", Close)
+    g.OnEvent("Escape", Close)
+    cancelGui := g
+    g.Show()
+
+    Done(discard) {
+        global stopGui
+        Close()
+        if stopGui                       ; close the finish dialog too if it was open
+            stopGui.Destroy(), stopGui := 0
+        Poll()
+        FlushNote()
+        folder := session, imgs := items, tnote := titleNote
+        EndRecording()
+        if discard {
+            try FileRecycle folder
+            TrayTip imgs.Length " screenshot(s) moved to the Recycle Bin.", "Session cancelled"
+            return
+        }
+        txt := tnote ? "Title slide:`r`n" tnote "`r`n`r`n" : ""
+        for i, it in imgs
+            if it.note
+                txt .= it.file ":`r`n" it.note "`r`n`r`n"
+        if txt
+            try FileAppend txt, folder "\Notes.txt", "UTF-8"
+        if !imgs.Length && !txt {
+            try DirDelete folder
+            TrayTip "No screenshots were taken.", "Session cancelled"
+            return
+        }
+        TrayTip "Screenshots kept in " folder, "Session cancelled"
+        Run folder
+    }
+    Close(*) {
+        global cancelGui
+        g.Destroy()
+        cancelGui := 0
+    }
+}
+
+; Shared by Finish and CancelSession: stop timers and close the recording UI
+EndRecording() {
+    global session, stopGui
+    SetTimer Tick, 0
+    HideBadge()
+    HideNotesPanel()
+    session := ""
+    SetIdleTray()
+}
 
 ; Sends the most recent screenshot (and its note) to the Recycle Bin
 UndoLast() {
@@ -101,7 +176,7 @@ UndoLast() {
 }
 
 SetIdleTray() {
-    A_TrayMenu.Enable(L_START), A_TrayMenu.Disable(L_STOP), A_TrayMenu.Disable(L_NOTE), A_TrayMenu.Disable(L_UNDO)
+    A_TrayMenu.Enable(L_START), A_TrayMenu.Disable(L_STOP), A_TrayMenu.Disable(L_NOTE), A_TrayMenu.Disable(L_UNDO), A_TrayMenu.Disable(L_CANCEL)
     A_TrayMenu.Default := L_START
     TraySetIcon "shell32.dll", 304
     A_IconTip := "SnapDeck: idle"
@@ -126,7 +201,7 @@ StartSession() {
     Loop Files Setting("ShareXFolder") "\*.*", "FR"      ; ignore screenshots that already exist
         seen[A_LoopFileFullPath] := true
     SetTimer Tick, POLL_MS
-    A_TrayMenu.Disable(L_START), A_TrayMenu.Enable(L_STOP), A_TrayMenu.Enable(L_NOTE), A_TrayMenu.Enable(L_UNDO)
+    A_TrayMenu.Disable(L_START), A_TrayMenu.Enable(L_STOP), A_TrayMenu.Enable(L_NOTE), A_TrayMenu.Enable(L_UNDO), A_TrayMenu.Enable(L_CANCEL)
     A_TrayMenu.Default := L_STOP
     TraySetIcon "shell32.dll", 44
     if Setting("ShowBadge") = "1"
@@ -148,7 +223,7 @@ Tick() {
     if badgeText
         badgeText.Value := "● REC  " status
     mins := Setting("AutoStopMinutes")
-    if mins > 0 && elapsed >= mins * 60 && !stopGui {
+    if mins > 0 && elapsed >= mins * 60 && !stopGui && !cancelGui {
         TrayTip "Reached " mins " min – building output.", "Auto-stopped"
         Finish("Session (auto-stopped)", StrSplit(Setting("AutoStopFormats"), ",", " "), false)
     }
@@ -391,6 +466,7 @@ StopDialog(preset := "pptx") {
     emailCb := g.Add("Checkbox", "xm y+12", "Open an Outlook email with the files attached")
     g.Add("Button", "xm y+16 w120 Default", "Create").OnEvent("Click", Go)
     g.Add("Button", "x+10 w140", "Keep recording").OnEvent("Click", Close)
+    g.Add("Button", "x+10 w150", "Cancel session…").OnEvent("Click", (*) => (Close(), CancelSession()))
     g.OnEvent("Close", Close)
     g.OnEvent("Escape", Close)
     stopGui := g

@@ -66,6 +66,7 @@ ZIP output and `Notes.txt` work without Office.
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> | Show or focus the notes panel |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (in the panel) | Save the note to the current slide |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Backspace</kbd> | Undo: send the latest screenshot to the Recycle Bin |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd> | Cancel the session without creating any files |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> | Stop: opens the finish dialog (name, review, formats, email) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> / <kbd>W</kbd> / <kbd>Z</kbd> | Finish dialog with PowerPoint / Word / ZIP pre-ticked |
 
@@ -82,6 +83,14 @@ The same actions are in the tray icon's menu.
 - **Undo**: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Backspace</kbd> sends the latest screenshot (and its note) to the Recycle Bin.
 - **Explorer**: the session folder opens when recording starts. Delete any screenshot there and it's left out of everything.
 - **Review**: the finish dialog lists every screenshot with its time, app and note. Click a row to preview it, double-click to open it, and untick any to leave out.
+
+### Cancelling a session
+
+<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>X</kbd>, the tray menu, or **Cancel session…** in the finish dialog stops recording without building anything. You choose to:
+
+- **keep the screenshots** in the session folder (notes go to `Notes.txt`), or
+- **move them to the Recycle Bin**, or
+- **keep recording** (the default, so a stray Enter never throws anything away).
 
 ### Output
 

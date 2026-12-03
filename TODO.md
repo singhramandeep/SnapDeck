@@ -26,6 +26,7 @@
 - [ ] Handle multi-monitor badge/panel placement on the monitor with the active window
 
 ## Features (backlog)
+- [x] Cancel a running session (keep or recycle screenshots)
 - [x] Undo last screenshot (Ctrl+Alt+Backspace)
 - [ ] Rebuild outputs from an existing session folder (tray: "Rebuild session…")
 - [x] Review screenshots in the finish dialog and leave some out (with preview)
